@@ -190,3 +190,7 @@ Johan Vromans's Wx 3.011 release addresses stricter C++ toolchains, particularly
 For a later update, review the Wx and Alien release notes, then update the exact source URL, version, digest, test expectations and release notes where those values are pinned. If upgrading Strawberry, choose a published release with matching Portable and PDL ZIPs. Update both input hashes and the expected Perl version, architecture and toolchain records. Rebuild Wx against the new Portable tree and rerun both ZIP tests. Review changes in Perl's build configuration and native runtime dependencies before carrying binaries across editions. Publish a new tag for changed archives, with both Wx and Strawberry versions in the asset names.
 
 For an upstream integration, the existing Portable and PDL output stages in the Strawberry job recipe provide the insertion points. Build Wx against the newly installed Strawberry Perl, then either package Wx as an optional edition at those stages or build the two additional ZIPs from the upstream outputs. This fork uses the latter approach. Each edition retains the portable shell and package set of its own upstream base.
+
+## Warranty
+
+The software and prebuilt portable ZIPs are provided “as is”, without warranty of any kind, express or implied, including the implied warranties of merchantability and fitness for a particular purpose. See the [repository license](https://github.com/oodler577/Perl-Dist-Strawberry/blob/master/LICENSE) and the applicable component licenses for the full terms.
