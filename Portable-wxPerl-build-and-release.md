@@ -88,9 +88,74 @@ The recipe pins the inputs and defines the runtime and functional checks. Fresh 
 
 [Initial locked scripts](https://github.com/oodler577/Perl-Dist-Strawberry/tree/community-wx-5.42.3.1-1/portable-wx) · [Wx 3.011 scripts](https://github.com/oodler577/Perl-Dist-Strawberry/tree/67055bcd86355f9fbc0e771aa1ab0499e13b6b38/portable-wx)
 
+## How wxWidgets and Wx are built
+
+wxWidgets is the native C++ GUI toolkit. Wx (wxPerl) is the Perl binding, with native XS extensions. `Alien::wxWidgets` builds and installs the toolkit and supplies the compiler flags, header paths and library names that the Wx build uses.
+
+1. CI unpacks stock Strawberry Perl 5.42.3.1 Portable and uses its own Perl, GNU Make, and WinLibs GCC 13.2.0 x64 UCRT toolchain. The build clears inherited Perl and wxWidgets overrides, including `WXDIR`, `WXWIN` and `WX_CONFIG`.
+2. CI verifies the SHA-256 of the wxWidgets 3.2.8 source archive and places it in the unpacked Alien::wxWidgets 0.73 source directory. It passes these options to Alien.
+
+   ```cmd
+   perl Build.PL --wxWidgets-build --wxWidgets-version=3.2.8 --wxWidgets-source=tar.bz2 --wxWidgets-build-opengl --wxWidgets-portable
+   perl Build
+   perl Build test
+   perl Build install
+   ```
+
+   The installed `lib/build.cfg` records a 64-bit, shared, non-monolithic Unicode release build for the native Windows MSW toolkit (`SHARED=1`, `MONOLITHIC=0`, `UNICODE=1`, `BUILD=release`, `TOOLKIT=MSW`, `USE_OPENGL=1`). The resulting kit contains separate DLLs for the wxWidgets components.
+3. CI then builds Wx 3.010 or 3.011 against that toolkit and Strawberry's own Perl. Wx runs `perl Makefile.PL`, `gmake`, `gmake test` and `gmake install`. The installed `Wx.xs.dll` imports `perl542.dll` and the bundled wxWidgets base and core DLLs. The archive keeps the toolkit's DLLs alongside Alien's configuration, and keeps the XS DLLs in Perl's normal `auto/Wx` tree.
+4. For each Wx version, CI applies the same installed additions to the matching stock Strawberry PDL edition. The ordinary Portable and PDL editions use the same Strawberry release, Perl and native toolchain. Both resulting packages are extracted to fresh paths and tested using their own portable shells.
+
+[Build script](https://github.com/oodler577/Perl-Dist-Strawberry/blob/community-wx-5.42.3.1-2/portable-wx/build.ps1) · [Pairing script](https://github.com/oodler577/Perl-Dist-Strawberry/blob/community-wx-5.42.3.1-2/portable-wx/pair.ps1) · [Windows CI](https://github.com/oodler577/Perl-Dist-Strawberry/actions/runs/48245173361)
+
+## What is in the four release ZIPs
+
+All four are complete Strawberry Perl 5.42.3.1 x64 UCRT portable environments. The Wx version and optional `-pdl` suffix identify the installed binding and the upstream base, respectively.
+
+| Contents | Location inside the archive |
+| --- | --- |
+| Perl 5.42.3, bundled compiler, upstream libraries and portable launcher | `perl/`, `c/`, `portable.perl` and `portableshell.bat` |
+| Alien modules and the generated wxWidgets configuration | `perl/site/lib/Alien/wxWidgets.pm` and `perl/site/lib/Alien/wxWidgets/Config/` |
+| wxWidgets 3.2.8 DLLs and supporting GNU runtime DLLs | `perl/site/lib/Alien/wxWidgets/msw_3_2_8_uni_gcc_3_4/lib/`, including `wxbase32u_gcc_custom.dll`, `wxmsw32u_core_gcc_custom.dll`, `wxmsw32u_gl_gcc_custom.dll`, `libgcc_s_seh-1.dll` and `libstdc++-6.dll` |
+| Native development files | Headers under that Alien tree's `include/wx/`, generated `lib/wx/setup.h`, `lib/build.cfg` and GNU `.a` files, including import libraries for linking against the DLLs |
+| wxPerl modules and compiled XS bindings | `perl/site/lib/Wx.pm`, `perl/site/lib/Wx/`, `perl/site/lib/auto/Wx/Wx.xs.dll` and component XS DLLs under `auto/Wx/` |
+| Build prerequisites installed into the portable tree | `perl/site/lib/ExtUtils/XSpp.pm` and `perl/site/lib/Module/Pluggable.pm`, with their supporting files |
+| wxWidgets license notices | `licenses/wxWidgets/licence.txt`, `lgpl.txt` and `gpl.txt` |
+| PDL 2.104, PDL::LinearAlgebra 0.436 and the upstream scientific stack | Present in the two `-pdl` ZIPs, inherited from the matching Strawberry PDL archive |
+
+The four release assets passed SHA-256 verification against the published manifest. Comparing each ZIP's file entries with its stock base by file name, size and CRC shows 1,328 added files per archive and no removals. The standard ZIPs also update Perl's usual `perl/lib/perllocal.pod` installation record. Every pre-existing entry in the PDL base matches by size and CRC. For each Wx version, all 1,275 files in the Alien and Wx trees and their corresponding top-level modules had matching SHA-256 hashes between the standard and PDL editions.
+
+The build scripts fetch the source tarballs separately. The temporary build directories stay on the runner. The release notes link to the external smoke script and CI logs, and `SHA256SUMS.txt` is a separate download.
+
+[Four-archive release and checksum manifest](https://github.com/oodler577/Perl-Dist-Strawberry/releases/tag/community-wx-5.42.3.1-2) · [Upstream Strawberry release](https://github.com/StrawberryPerl/Perl-Dist-Strawberry/releases/tag/SP_54231_64bit)
+
+## Starting from stock Strawberry Portable
+
+| | Extract a Wx release ZIP | Install onto a stock Strawberry ZIP |
+| --- | --- | --- |
+| Starting point | Choose the Wx version and whether to include PDL. | Choose upstream Portable or upstream Portable PDL, then start its `portableshell.bat`. |
+| wxWidgets build | Already built in CI with the Strawberry toolchain and packaged in the target Perl's Alien tree. | Install Alien::wxWidgets and let it compile wxWidgets, or configure it against a compatible native development kit. |
+| Perl binding | The matching Wx modules and XS DLLs are already installed. | Install Wx after Alien so its XS extensions compile against that Perl and toolkit. |
+| Local work | Verify the archive, extract it and open the portable shell. | Run the native build and module tests. For the exact versions, options and checksum checks used by CI, follow the pinned build recipe above. |
+| Changing inputs | Choose a different published ZIP. | Select a different supported toolkit or binding release and test the resulting combination. |
+
+For a conventional local install, open the unpacked stock ZIP's portable shell. Check that `where perl` and `where gcc` list that Strawberry tree first. In the resulting Command Prompt, the usual Alien-first install with the selected binding is:
+
+```cmd
+cpanm https://github.com/sciurius/perl-Alien-wxWidgets/releases/download/R0.73/Alien-wxWidgets-0.73.tar.gz
+cpanm https://github.com/sciurius/wxPerl/releases/download/R3.011/Wx-3.011.tar.gz
+perl -MWx -e "print $Wx::VERSION, qq(\n), Wx::wxVERSION_STRING(), qq(\n)"
+```
+
+This command-line route uses Alien's toolkit selection and build defaults. To reproduce the ZIP's wxWidgets 3.2.8 build, unpack Alien, supply the verified wxWidgets tarball and use the explicit `Build.PL` options above. Starting from the stock Portable PDL archive retains its PDL stack and follows the same Alien-then-Wx order.
+
+Alien can also use a supplied wxWidgets development kit through `WXDIR`. Choose a compatible MinGW-w64 x64/UCRT kit with the headers, GNU import libraries and DLLs together, then build and test Wx against it. Check compiler and C++ ABI compatibility as well as the requested features before reusing a kit. The published ZIPs were tested with the source-built toolkit shown above. The local installation commands and the alternative development-kit route are documented for comparison.
+
+[Alien::wxWidgets instructions for Strawberry Perl](https://github.com/sciurius/perl-Alien-wxWidgets/blob/R0.73/Strawberry.md)
+
 ## Verify a download
 
-Verify the archive's SHA-256 against the checksum file from its release. Extract each ZIP to its own directory and run the stock `portableshell.bat`. The release ZIPs follow the upstream directory layout and contain no PGDEM or Martha metadata, fork-specific README, or test script. The fork publishes filenames, checksums, build notes and test evidence outside the archives.
+Verify the archive's SHA-256 against the checksum file from its release. Extract each ZIP to its own directory and run the stock `portableshell.bat`. The release ZIPs retain the upstream directory layout, README and portable launcher. The smoke script is available separately. The fork publishes filenames, checksums, build notes and test evidence outside the archives.
 
 For a smoke check, download [the release's external smoke script](https://github.com/oodler577/Perl-Dist-Strawberry/blob/67055bcd86355f9fbc0e771aa1ab0499e13b6b38/portable-wx/smoke.pl) to a path outside the extracted tree. From the extracted root, run the command matching the edition. Use `3.010` in place of `3.011` for that version.
 
