@@ -2,6 +2,8 @@
 
 This fork builds two Windows x64 portable editions from matching official Strawberry Perl archives. The standard edition adds wxPerl to Strawberry Portable. The combined edition adds the same wxPerl binaries to Strawberry's Portable PDL edition, including its existing scientific modules and native libraries. Both retain Strawberry Perl's compiler, Perl configuration, portable shell and directory layout. These are community builds based on the upstream release.
 
+Use the tagged recipes below to reproduce the published wxPerl ZIPs. For subsequent upstream updates, see [Maintaining portable-wx](Maintaining-portable-wx). To adapt the same process to another distribution, see [Building a custom portable distribution](Building-a-custom-portable-distribution).
+
 ## Supported build inputs
 
 | Component | Pin |
