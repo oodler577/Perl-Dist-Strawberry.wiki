@@ -108,11 +108,13 @@ Both tests confirm that the extracted tree supplies `perl.exe`, confirm the Perl
 
 ## CI and publication
 
+[Download the four-archive release](https://github.com/oodler577/Perl-Dist-Strawberry/releases/tag/community-wx-5.42.3.1-2) and its [SHA-256 manifest](https://github.com/oodler577/Perl-Dist-Strawberry/releases/download/community-wx-5.42.3.1-2/SHA256SUMS.txt). All four published ZIPs passed the Windows smoke test from fresh extractions. Both PDL editions reported PDL 2.104 and PDL::LinearAlgebra 0.436.
+
 | Build | Evidence |
 | --- | --- |
 | Wx 3.010 standard ZIP | [Windows job](https://github.com/oodler577/Perl-Dist-Strawberry/actions/runs/48033197574/job/147363212321) |
 | Wx 3.010 combined ZIP and initial publication | [Pairing and release workflow](https://github.com/oodler577/Perl-Dist-Strawberry/actions/runs/48040416585) · [Initial release](https://github.com/oodler577/Perl-Dist-Strawberry/releases/tag/community-wx-5.42.3.1-1) |
-| Wx 3.011 comparison release | [Four-archive workflow source](https://github.com/oodler577/Perl-Dist-Strawberry/blob/67055bcd86355f9fbc0e771aa1ab0499e13b6b38/.github/workflows/portable-wx-versions.yml) |
+| Wx 3.010 and 3.011 with the upstream portable layout | [Passing Windows and publication jobs](https://github.com/oodler577/Perl-Dist-Strawberry/actions/runs/48245173361) · [Four-archive workflow source](https://github.com/oodler577/Perl-Dist-Strawberry/blob/67055bcd86355f9fbc0e771aa1ab0499e13b6b38/.github/workflows/portable-wx-versions.yml) |
 
 The initial pairing workflow downloaded the standard ZIP from an earlier CI run. The four-archive workflow compiles Wx 3.011 and prepares both editions in the same Windows job. That job also downloads the original 3.010 assets, checks their hashes, removes the fork-specific README and smoke script and stages all four under versioned names. Every final ZIP is checked for the upstream portable layout and tested from a newly extracted path with spaces. Its Ubuntu publish job requires all four smoke logs and calculates a single SHA-256 manifest. It uploads the four ZIPs and checksum file to a draft, checks that all five assets are present, and publishes the release. The publish job uses repository-scoped `contents: write`.
 
